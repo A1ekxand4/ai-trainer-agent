@@ -46,12 +46,38 @@ def test_cli_delete_and_errors(monkeypatch) -> None:
     """Тест команды delete и обработки ошибок."""
     init_trainings([{"type": "бег", "duration": 30}])
 
-    inputs = iter(
-        ["delete", "delete текст", "delete 5", "delete 0", "exit"]
-    )
+    inputs = iter(["delete", "delete текст", "delete 5", "delete 0", "exit"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
     cli.cli()
 
     # После удаления 0 (бега) список должен стать пустым
     assert len(get_trainings()) == 0
+
+
+def test_cli_error_branches(monkeypatch) -> None:
+    """Тест обработки ошибок в интерфейсе."""
+
+    from src import cli
+    from src.tasks import init_trainings
+
+    init_trainings([])
+
+    # Имитируем ввод: неизвестная команда, неверный индекс, ошибка сети, выход
+    inputs = iter(
+        [
+            "unknown",
+            "delete",
+            "delete abc",
+            "delete 10",
+            "weather",  # эта команда вызовет ошибку, так как клиент не настроен
+            "exit",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    # Запускаем cli. Он должен отработать все ошибки и не упасть
+    cli.cli()
+
+    # Если тест дошел сюда, значит, все ошибки были перехвачены
+    assert True
