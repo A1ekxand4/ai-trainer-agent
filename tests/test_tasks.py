@@ -96,3 +96,32 @@ def test_get_weather_timeout() -> None:
         init_trainings([], client)
         with pytest.raises(httpx.ReadTimeout):
             get_weather()
+
+
+def test_get_weather_http_error() -> None:
+    """Тест обработки ошибочного HTTP-статуса (например, 503)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # Сервер вернул 503 Service Unavailable
+        return httpx.Response(503, text="Service Unavailable")
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(base_url="https://wttr.in", transport=transport) as client:
+        init_trainings([], client)
+        with pytest.raises(httpx.HTTPStatusError):
+            get_weather()
+
+
+def test_get_weather_invalid_json() -> None:
+    """Тест обработки некорректного JSON (или отсутствия нужных полей)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # Статус 200, но JSON битый
+        return httpx.Response(200, json={"broken": "json"})
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(base_url="https://wttr.in", transport=transport) as client:
+        init_trainings([], client)
+        # Ожидаем KeyError, так как не будет ключа "current_condition"
+        with pytest.raises(KeyError):
+            get_weather()
