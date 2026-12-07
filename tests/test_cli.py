@@ -81,3 +81,18 @@ def test_cli_error_branches(monkeypatch) -> None:
 
     # Если тест дошел сюда, значит, все ошибки были перехвачены
     assert True
+
+
+def test_cli_chat_mode(monkeypatch) -> None:
+    """Тест входа в режим чата и выхода из него."""
+    from unittest.mock import patch
+
+    from src import cli
+
+    # Имитируем ввод: зайти в чат, очистить историю, выйти из чата, выйти из программы
+    inputs = iter(["chat", "/clear", "/exit", "exit"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    # Подменяем функцию отправки в LLM, чтобы не делать реальных запросов
+    with patch("src.cli.send_message_to_llm", return_value="Ответ от ИИ"):
+        cli.cli()
