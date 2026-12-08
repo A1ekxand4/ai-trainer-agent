@@ -123,7 +123,10 @@ def cli() -> None:
 
                         rprint("[italic]Печатает...[/italic]")
                         answer = send_message_to_llm(chat_input)
-                        rprint(f"[bold magenta]ИИ:[/bold magenta] {answer}")
+
+                        # Экранируем ответ модели, чтобы Rich не ломался
+                        safe_answer = escape(answer)
+                        rprint(f"[bold magenta]ИИ:[/bold magenta] {safe_answer}")
 
                     except KeyboardInterrupt:
                         rprint("\n[italic]Выход из чата.[/italic]")
@@ -142,11 +145,9 @@ def cli() -> None:
                 )
 
         except KeyboardInterrupt:
-            # Обработка нажатия Ctrl+C для штатного выхода
             rprint("\n[italic]Завершение работы. До свидания![/italic]")
             break
         except Exception as e:
-            # Перехват любых других непредвиденных ошибок
             safe_error = escape(str(e))
             rprint(
                 f"[bold red]Произошла непредвиденная ошибка:[/bold red] "
