@@ -1,6 +1,7 @@
 """Модуль для работы с языковой моделью и историей чата."""
 
 import os
+
 import httpx
 from openai import OpenAI
 
@@ -27,33 +28,32 @@ def init_llm() -> None:
     if not api_key or not base_url:
         raise ValueError("Не заданы переменные LLM_API_KEY или LLM_BASE_URL")
 
-    # Создаем HTTP-клиент с явно заданным английским User-Agent
     custom_http_client = httpx.Client(
         base_url=base_url,
         timeout=30.0,
         headers={
             "Content-Type": "application/json; charset=utf-8",
-            "User-Agent": "MyFitnessAgent/1.0" # <--- ВОТ ЭТО РЕШАЕТ ПРОБЛЕМУ
-        }
+            "User-Agent": "MyFitnessAgent/1.0",
+        },
     )
 
     _llm_client = OpenAI(
-        api_key=api_key, 
-        base_url=base_url, 
-        http_client=custom_http_client
+        api_key=api_key, base_url=base_url, http_client=custom_http_client
     )
-    
+
     _chat_history.clear()
     _chat_history.append({"role": "system", "content": SYSTEM_PROMPT})
 
 
 def clear_chat_history() -> str:
+    """Очищает историю диалога."""
     _chat_history.clear()
     _chat_history.append({"role": "system", "content": SYSTEM_PROMPT})
     return "История диалога очищена."
 
 
 def send_message_to_llm(text: str) -> str:
+    """Отправляет сообщение в LLM и возвращает ответ."""
     if _llm_client is None:
         raise RuntimeError("LLM клиент не инициализирован.")
 
@@ -66,14 +66,16 @@ def send_message_to_llm(text: str) -> str:
             messages=temp_history,  # type: ignore
             temperature=0.7,
         )
-        
+
         answer = response.choices[0].message.content
-        if not answer:
+
+        # Проверяем, что ответ не None и не состоит из одних пробелов
+        if not answer or not answer.strip():
             raise ValueError("Модель вернула пустой ответ.")
 
         _chat_history.append({"role": "user", "content": text})
         _chat_history.append({"role": "assistant", "content": answer})
-        
+
         return answer
     except Exception as e:
         raise RuntimeError(f"Ошибка LLM: {e}") from e
